@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Laboratorio de Contraseñas</title>
+  <meta name="description" content="Herramienta educativa de ciberseguridad: analiza la fortaleza de una contraseña y genera contraseñas seguras en el navegador.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <header class="cabecera">
+    <p class="prompt">$ ./laboratorio --modo=educativo</p>
+    <h1>🔐 Laboratorio de Contraseñas</h1>
+    <p class="bajada">
+      Analiza qué tan segura es una contraseña y genera contraseñas robustas.
+      <strong>Todo se calcula en tu navegador</strong>: nada se envía a un servidor.
+    </p>
+  </header>
+
+  <main class="contenedor">
+
+    <!-- ========== ANALIZADOR ========== -->
+    <section class="tarjeta" aria-labelledby="t-analizador">
+      <h2 id="t-analizador">1 · Analizador</h2>
+      <p class="ayuda">Usa una contraseña de ejemplo, no una real que uses.</p>
+
+      <div class="entrada">
+        <input id="clave" type="password" placeholder="Escribe una contraseña…" autocomplete="off" spellcheck="false">
+        <button id="ver" class="btn-icono" aria-label="Mostrar contraseña">👁</button>
+      </div>
+
+      <div class="medidor" aria-hidden="true"><div id="barra"></div></div>
+      <p id="nivel" class="nivel" aria-live="polite">Esperando una contraseña…</p>
+
+      <div class="resultados">
+        <div class="dato"><span>Entropía estimada</span><strong id="entropia">–</strong></div>
+        <div class="dato"><span>Tiempo para descifrarla*</span><strong id="tiempo">–</strong></div>
+        <div class="dato"><span>Combinaciones posibles</span><strong id="combinaciones">–</strong></div>
+      </div>
+      <p class="pie-nota">* Ataque fuera de línea a 10 mil millones de intentos por segundo (hardware moderno contra un hash rápido).</p>
+
+      <h3>Revisión</h3>
+      <ul id="checklist" class="checklist"></ul>
+
+      <h3>Problemas detectados</h3>
+      <ul id="problemas" class="problemas"><li class="neutro">Nada que revisar todavía.</li></ul>
+
+      <details class="filtracion">
+        <summary>¿Apareció en alguna filtración de datos? (opcional)</summary>
+        <p>
+          Consulta la base pública <em>Have I Been Pwned</em> con la técnica <strong>k-anonimato</strong>:
+          tu navegador calcula el hash SHA-1 de la contraseña y envía solo sus <strong>primeros 5 caracteres</strong>.
+          El servicio responde con todos los hashes que empiezan igual y la comparación final se hace aquí.
+          La contraseña nunca sale de tu equipo.
+        </p>
+        <button id="revisar-filtracion" class="btn">Revisar filtraciones</button>
+        <p id="resultado-filtracion" aria-live="polite"></p>
+      </details>
+    </section>
+
+    <!-- ========== GENERADOR ========== -->
+    <section class="tarjeta" aria-labelledby="t-generador">
+      <h2 id="t-generador">2 · Generador</h2>
+
+      <div class="pestanas" role="tablist">
+        <button class="pestana activa" role="tab" aria-selected="true" data-modo="aleatoria">Aleatoria</button>
+        <button class="pestana" role="tab" aria-selected="false" data-modo="frase">Frase de paso</button>
+      </div>
+
+      <div class="salida">
+        <output id="generada">–</output>
+        <button id="copiar" class="btn-icono" aria-label="Copiar">📋</button>
+        <button id="regenerar" class="btn-icono" aria-label="Generar otra">🔄</button>
+      </div>
+      <p id="copiado" class="copiado" aria-live="polite"></p>
+      <p class="ayuda">Tip: haz doble clic en la contraseña generada para analizarla arriba.</p>
+
+      <!-- Opciones de contraseña aleatoria -->
+      <div id="opciones-aleatoria" class="opciones">
+        <label class="rango">Largo: <strong id="largo-valor">20</strong>
+          <input id="largo" type="range" min="8" max="64" value="20">
+        </label>
+        <label><input type="checkbox" id="op-mayus" checked> Mayúsculas (A-Z)</label>
+        <label><input type="checkbox" id="op-minus" checked> Minúsculas (a-z)</label>
+        <label><input type="checkbox" id="op-numeros" checked> Números (0-9)</label>
+        <label><input type="checkbox" id="op-simbolos" checked> Símbolos (!@#…)</label>
+        <label><input type="checkbox" id="op-ambiguos"> Evitar caracteres ambiguos (0 O l 1 I)</label>
+      </div>
+
+      <!-- Opciones de frase de paso -->
+      <div id="opciones-frase" class="opciones" hidden>
+        <label class="rango">Palabras: <strong id="palabras-valor">5</strong>
+          <input id="palabras" type="range" min="3" max="10" value="5">
+        </label>
+        <label>Separador
+          <select id="separador">
+            <option value="-">guion (-)</option>
+            <option value=".">punto (.)</option>
+            <option value=" ">espacio</option>
+            <option value="_">guion bajo (_)</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="op-numero-frase" checked> Agregar un número</label>
+        <p class="ayuda">Las frases de paso son largas pero fáciles de recordar. Se eligen al azar entre <span id="total-palabras"></span> palabras.</p>
+      </div>
+
+      <p class="ayuda">Se usa <code>crypto.getRandomValues()</code>, el generador criptográficamente seguro del navegador (no <code>Math.random()</code>).</p>
+    </section>
+
+    <!-- ========== CONSEJOS ========== -->
+    <section class="tarjeta consejos" aria-labelledby="t-consejos">
+      <h2 id="t-consejos">3 · Buenas prácticas</h2>
+      <ul>
+        <li><strong>Largo antes que complejidad:</strong> cada carácter extra multiplica las combinaciones.</li>
+        <li><strong>Una contraseña por servicio:</strong> si una se filtra, las demás siguen seguras.</li>
+        <li><strong>Usa un gestor de contraseñas</strong> para no tener que recordarlas todas.</li>
+        <li><strong>Activa la verificación en dos pasos (2FA)</strong> siempre que puedas.</li>
+        <li><strong>Evita datos personales:</strong> nombres, fechas, mascotas o equipos de fútbol.</li>
+      </ul>
+    </section>
+
+  </main>
+
+  <footer class="pie">
+    Proyecto educativo de ciberseguridad por <a href="https://sebastianmelianx-2323.github.io">Sebastián Melián</a>
+  </footer>
+
+  <script src="palabras.js"></script>
+  <script src="analizador.js"></script>
+  <script src="generador.js"></script>
+</body>
+</html>
